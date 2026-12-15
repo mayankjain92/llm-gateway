@@ -17,12 +17,13 @@ function logRequest(params: {
   promptTokens: number;
   completionTokens: number;
   costUsd: number;
+  retries: boolean;
 }) {
   pool
     .query(
       `INSERT INTO request_logs
         (api_key_id, model, prompt_preview, cache_status, status_code, latency_ms, prompt_tokens, completion_tokens, estimated_cost_usd, retried)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         params.apiKeyId,
         params.model,
@@ -33,9 +34,24 @@ function logRequest(params: {
         params.promptTokens,
         params.completionTokens,
         params.costUsd,
+        params.retries,
       ],
     )
     .catch((err) => console.error("[request_logs] insert failed:", err));
+}
+
+function tryParseJson(
+  raw: string,
+): { ok: true } | { ok: false; error: string } {
+  try {
+    JSON.parse(raw);
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 export const handleChat = async (req: Request, res: Response) => {
@@ -74,6 +90,7 @@ export const handleChat = async (req: Request, res: Response) => {
           promptTokens: 0,
           completionTokens: 0,
           costUsd: 0,
+          retries: false,
         });
 
         return res.status(200).json({ success: true, payload: cached });
@@ -86,13 +103,49 @@ export const handleChat = async (req: Request, res: Response) => {
   const result = await ai.models.generateContent({
     model,
     contents: prompt,
-    config: { temperature },
+    config: {
+      temperature,
+      ...(jsonMode ? { responseMimeType: "application/json" } : {}),
+    },
   });
 
-  const text = result.text ?? "";
-  const promptTokens = result.usageMetadata?.promptTokenCount ?? 0;
-  const completionTokens = result.usageMetadata?.candidatesTokenCount ?? 0;
-  const costUsd = (promptTokens * 0.1 + completionTokens * 0.4) / 1_000_000;
+  let text = result.text ?? "";
+  let promptTokens = result.usageMetadata?.promptTokenCount ?? 0;
+  let completionTokens = result.usageMetadata?.candidatesTokenCount ?? 0;
+  let costUsd = (promptTokens * 0.1 + completionTokens * 0.4) / 1_000_000;
+
+  let retries = false;
+  if (jsonMode && !tryParseJson(text).ok) {
+    retries = true;
+    const fix = await ai.models.generateContent({
+      model,
+      contents: `Fix to valid JSON:\n${text}`,
+      config: { responseMimeType: "application/json" },
+    });
+    text = fix.text ?? "";
+    promptTokens += fix.usageMetadata?.promptTokenCount ?? 0;
+    completionTokens += fix.usageMetadata?.candidatesTokenCount ?? 0;
+    costUsd = (promptTokens * 0.1 + completionTokens * 0.4) / 1_000_000;
+  }
+
+  if (jsonMode && !tryParseJson(text).ok) {
+    const latencyMs = Date.now() - start;
+    logRequest({
+      apiKeyId: req.apiKey.id,
+      model,
+      prompt,
+      cacheStatus: "MISS",
+      statusCode: 502,
+      latencyMs,
+      promptTokens: 0,
+      completionTokens: 0,
+      costUsd: 0,
+      retries: true,
+    });
+    return res
+      .status(502)
+      .json({ success: false, message: "Model failed to return valid JSON" });
+  }
 
   if (req.apiKey.cache_enabled) {
     try {
@@ -116,6 +169,7 @@ export const handleChat = async (req: Request, res: Response) => {
     promptTokens,
     completionTokens,
     costUsd,
+    retries,
   });
 
   return res.status(200).json({ success: true, payload: text });
