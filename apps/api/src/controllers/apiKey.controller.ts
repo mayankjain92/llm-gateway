@@ -1,6 +1,7 @@
-import { CreateApiKeySchema, UpdateApiKeySchema, UuidSchema } from "@llm-gateway/shared";
+import { CreateApiKeySchema, UpdateApiKeySchema } from "@llm-gateway/shared";
 import type { Request, Response } from "express";
 import crypto from "node:crypto";
+import { z } from "zod";
 import { pool } from "../configs/db.js";
 
 export interface ApiKeyRow {
@@ -55,7 +56,7 @@ export const listApiKeys = async (_req: Request, res: Response) => {
 };
 
 export const updateApiKeys = async (req: Request, res: Response) => {
-  const id = UuidSchema.safeParse(req.params.id);
+  const id = z.string().uuid().safeParse(req.params.id);
   const body = UpdateApiKeySchema.safeParse(req.body);
   if (!id.success || !body.success) {
     return res.status(400).json({ success: false, message: "Invalid input" });
@@ -85,7 +86,7 @@ export const updateApiKeys = async (req: Request, res: Response) => {
 };
 
 export const deleteApiKey = async (req: Request, res: Response) => {
-  const id = UuidSchema.safeParse(req.params.id);
+  const id = z.string().uuid().safeParse(req.params.id);
   if (!id.success) {
     return res.status(400).json({ success: false, message: "Invalid API key ID" });
   }

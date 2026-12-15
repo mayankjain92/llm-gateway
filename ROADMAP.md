@@ -15,9 +15,9 @@
 - **TS Focus:** Extending Express `Request` types, `Record<string, unknown>`, custom typed error classes.
 
 ## Day 3 — Core Gemini Proxy, Redis Caching & Postgres Telemetry
-- [ ] Build `POST /v1/chat` calling Gemini API with deterministic SHA-256 cache keys in Redis.
-- [ ] Return `X-Cache: HIT|MISS` and `X-Latency-Ms` headers.
-- [ ] Log every request asynchronously to `request_logs` without blocking the response.
+- [x] Build `POST /v1/chat` calling Gemini API with deterministic SHA-256 cache keys in Redis.
+- [x] Return `X-Cache: HIT|MISS` and `X-Latency-Ms` headers.
+- [x] Log every request asynchronously to `request_logs` without blocking the response.
 - **TS Focus:** `async/await` error boundaries, `Promise` handling, typing external SDK responses safely.
 
 ## Day 4 — Structured JSON Enforcement & Retry Logic

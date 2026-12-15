@@ -20,7 +20,7 @@ export const UpdateApiKeySchema = z.object({
 
 export const ChatRequestSchema = z.object({
   prompt: z.string().trim().min(1),
-  model: z.string().trim().min(1).default("gemini-2.5-flash"),
+  model: z.string().trim().min(1).default("gemini-3.5-flash-lite"),
   temperature: z.number().min(0).max(2).default(0.7),
   jsonMode: z.boolean().default(false),
 });

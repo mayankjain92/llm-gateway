@@ -1,20 +1,21 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import apiKeyRouter from "./routes/apiKey.routes.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
-import { connectDb } from "./configs/db.js";
-
-dotenv.config();
+import { pool } from "./configs/db.js";
+import chatRouter from "./routes/chat.routes.js";
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-app.use(connectDb);
+await pool.query("SELECT 1");
+console.log("[postgres] connected");
 
 app.use(`/api/keys`, apiKeyRouter);
+app.use("/v1", chatRouter);
 
 app.use(errorHandler);
 

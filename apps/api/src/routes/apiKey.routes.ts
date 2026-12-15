@@ -5,8 +5,6 @@ import {
   listApiKeys,
   updateApiKeys,
 } from "../controllers/apiKey.controller.js";
-import { requireApiKey } from "../middlewares/auth.middleware.js";
-import { rateLimit } from "../middlewares/rateLimit.middleware.js";
 
 const apiKeyRouter: Router = express.Router();
 
