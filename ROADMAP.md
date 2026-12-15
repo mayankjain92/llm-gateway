@@ -9,9 +9,9 @@
 - **TS Focus:** `tsconfig` strictness, `z.infer<typeof Schema>`, generics `<T>`, discriminated unions.
 
 ## Day 2 — API Key Auth & Redis Rate Limiting
-- [ ] Build key CRUD routes (`/api/keys`) hashing keys with Node `crypto` (SHA-256) before storing.
-- [ ] Write typed Express auth middleware attaching `req.apiKey` cleanly via Express module augmentation.
-- [ ] Build Redis rate-limiter middleware returning `429` + `X-RateLimit-Remaining` header (with graceful fallback if Redis is down).
+- [x] Build key CRUD routes (`/api/keys`) hashing keys with Node `crypto` (SHA-256) before storing.
+- [x] Write typed Express auth middleware attaching `req.apiKey` cleanly via Express module augmentation.
+- [x] Build Redis rate-limiter middleware returning `429` + `X-RateLimit-Remaining` header (with graceful fallback if Redis is down).
 - **TS Focus:** Extending Express `Request` types, `Record<string, unknown>`, custom typed error classes.
 
 ## Day 3 — Core Gemini Proxy, Redis Caching & Postgres Telemetry
