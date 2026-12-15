@@ -3,9 +3,9 @@
 > **Rule:** Turn off inline AI code autocomplete while building Days 1–7. A day is only marked `[x]` after passing PR Review + 2 Interview Questions from `AGENTS.md`.
 
 ## Day 1 — Monorepo, Infra & Shared TypeScript Contracts
-- [ ] Initialize `pnpm` workspace (`apps/api`, `apps/web`, `packages/shared`) with `strict: true` + `noUncheckedIndexedAccess: true`.
-- [ ] Spin up PostgreSQL + Redis via `docker-compose.yml` and create DB tables.
-- [ ] Write shared Zod schemas and generic response types (`ApiResponse<T>`) in `packages/shared`.
+- [x] Initialize `pnpm` workspace (`apps/api`, `apps/web`, `packages/shared`) with `strict: true` + `noUncheckedIndexedAccess: true`.
+- [x] Spin up PostgreSQL + Redis via `docker-compose.yml` and create DB tables.
+- [x] Write shared Zod schemas and generic response types (`ApiResponse<T>`) in `packages/shared`.
 - **TS Focus:** `tsconfig` strictness, `z.infer<typeof Schema>`, generics `<T>`, discriminated unions.
 
 ## Day 2 — API Key Auth & Redis Rate Limiting
