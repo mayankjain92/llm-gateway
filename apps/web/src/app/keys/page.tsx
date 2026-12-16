@@ -64,7 +64,7 @@ export default function KeysPage() {
     try {
       const updated = await apiFetch<ApiKeyRecord>(`/api/keys/${key.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ is_active: !key.is_active }),
+        body: JSON.stringify({ isActive: !key.is_active }),
       });
       setKeys((prev) => prev.map((k) => (k.id === key.id ? updated : k)));
     } catch (err) {

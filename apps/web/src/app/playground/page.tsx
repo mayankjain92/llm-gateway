@@ -71,7 +71,11 @@ export default function PlaygroundPage() {
                 <option value="gemini-3.5-flash-lite">
                   gemini-3.5-flash-lite
                 </option>
-                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                <option value="gemini-3.1-flash-lite">
+                  gemini-3.1-flash-lite
+                </option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
               </select>
             </div>
 

@@ -113,7 +113,8 @@ export default function EvalsPage() {
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label htmlFor="eval-v1" className="field-label">
-              Prompt V1 (use <span className="mono-val">{"{{input}}"}</span>)
+              Prompt V1 (optional{" "}
+              <span className="mono-val">{"{{input}}"}</span> placeholder)
             </label>
             <textarea
               id="eval-v1"
@@ -126,7 +127,8 @@ export default function EvalsPage() {
           </div>
           <div>
             <label htmlFor="eval-v2" className="field-label">
-              Prompt V2 (use <span className="mono-val">{"{{input}}"}</span>)
+              Prompt V2 (optional{" "}
+              <span className="mono-val">{"{{input}}"}</span> placeholder)
             </label>
             <textarea
               id="eval-v2"
