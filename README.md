@@ -30,17 +30,26 @@ Client App / Playground
 - **Analytics Dashboard (`/`)**: Live summary KPIs (Total Requests, Cache Hit Rate, Avg Latency, Total Cost) and recent `request_logs`.
 - **Prompt Eval Studio (`/evals`)**: Run Prompt V1 vs V2 A/B evaluations in controlled batches of 3, scored by a Zod-validated LLM-as-a-Judge (`{ score, reason }`).
 
+## Live Deployment
+
+- **Web Dashboard (Vercel):** https://llm-gateway-mayank.vercel.app
+- **Gateway API (Render):** https://llm-gateway-api-5l7r.onrender.com
+- **Database:** Neon PostgreSQL (`aws-us-east-2`)
+- **Cache & Rate Limiting:** Redis Cloud
+
+> **Note:** The Render backend runs on the free tier and spins down after 15 minutes of inactivity. The first request after idle may take 30–60s to wake the server.
+
 ## Benchmarks
 
-Measured locally against `apps/api` using [`apps/api/scripts/benchmark.ts`](apps/api/scripts/benchmark.ts) (`gemini-3.5-flash-lite`):
+Measured with [`apps/api/scripts/benchmark.ts`](apps/api/scripts/benchmark.ts) (`gemini-3.5-flash-lite`):
 
-| Metric | Result |
-| :--- | :--- |
-| Cache `MISS` Latency | `2635 ms` (`HTTP 200`) |
-| Cache `HIT` Latency | `1 ms` (`HTTP 200`) |
-| Cache Speedup | `2635.0x` |
-| JSON Mode Validation | `Pass` (`HTTP 200`) |
-| Rate Limit Burst Check | `Triggered HTTP 429` |
+| Metric | Local (Docker) | Production (Render + Neon + Redis Cloud) |
+| :--- | :--- | :--- |
+| Cache `MISS` Latency | `2635 ms` (`HTTP 200`) | `2890 ms` (`HTTP 200`) |
+| Cache `HIT` Latency | `1 ms` (`HTTP 200`) | `205 ms` (`HTTP 200`, incl. network RTT) |
+| Cache Speedup | `2635.0x` | `14.1x` |
+| JSON Mode Validation | `Pass` (`HTTP 200`) | `Pass` (`HTTP 200`) |
+| Rate Limit Burst Check | `Triggered HTTP 429` | `Triggered HTTP 429` |
 
 ## Local Setup
 
