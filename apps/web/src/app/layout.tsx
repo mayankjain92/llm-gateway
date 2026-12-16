@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import React from "react";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -15,7 +15,15 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <nav className="flex gap-4 border-b p-4">
+          <Link href={"/"}>Dashboard</Link>
+          <Link href={"/keys"}>Keys</Link>
+          <Link href={"/playground"}>Playground</Link>
+          <Link href="/evals">Evals</Link>
+        </nav>
+        <main>{children}</main>
+      </body>
     </html>
   );
 }

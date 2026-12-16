@@ -33,11 +33,11 @@
 - **TS Focus:** Array transforms (`map`/`reduce`), `Promise.allSettled`, typed JSONB payloads.
 
 ## Day 6 — Next.js Dashboard (Keys, Playground & Analytics)
-- [ ] Build typed API client wrapper in `apps/web` importing schemas from `packages/shared`.
-- [ ] Build `/keys`, `/playground` (highlighting live `HIT` vs `MISS` latency), and `/` Analytics Dashboard.
+- [x] Build typed API client wrapper in `apps/web` importing schemas from `packages/shared`.
+- [x] Build `/keys`, `/playground` (highlighting live `HIT` vs `MISS` latency), and `/` Analytics Dashboard.
 - **TS Focus:** React props interfaces, `React.ReactNode`, IDE-inferred form/input event handlers, state unions (`'idle' | 'loading' | 'error' | 'success'`).
 
 ## Day 7 — Eval Studio UI, Benchmarks & Deployment
-- [ ] Build `/evals` UI with 1-click preloaded sample dataset so recruiters can test it immediately without typing JSON.
-- [ ] Write a 30-line benchmark script measuring MISS vs HIT latency, rate-limit behavior, and JSON retry pass rate.
+- [x] Build `/evals` UI with 1-click preloaded sample dataset so recruiters can test it immediately without typing JSON.
+- [x] Write a 30-line benchmark script measuring MISS vs HIT latency, rate-limit behavior, and JSON retry pass rate.
 - [ ] Deploy backend + frontend, add architecture diagram + real benchmark numbers to `README.md`, and update resume.

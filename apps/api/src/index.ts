@@ -6,10 +6,11 @@ import { errorHandler } from "./middlewares/error.middleware.js";
 import { pool } from "./configs/db.js";
 import chatRouter from "./routes/chat.routes.js";
 import { evalRouter } from "./routes/eval.routes.js";
+import { analyticsRouter } from "./routes/analytics.routes.js";
 
 const app = express();
 
-app.use(cors());
+app.use(cors({ exposedHeaders: ["X-Cache", "X-Latency-Ms"] }));
 app.use(express.json());
 
 await pool.query("SELECT 1");
@@ -18,6 +19,7 @@ console.log("[postgres] connected");
 app.use(`/api/keys`, apiKeyRouter);
 app.use("/v1", chatRouter);
 app.use(`/api/evals`, evalRouter);
+app.use(`/api/analytics`, analyticsRouter);
 
 app.use(errorHandler);
 
