@@ -18,9 +18,46 @@ export const UpdateApiKeySchema = z.object({
   isActive: z.boolean().optional(),
 });
 
+export const ALLOWED_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-4-hydrogen",
+] as const;
+
+export type AllowedModel = (typeof ALLOWED_MODELS)[number];
+
+export const MODEL_PRICING: Record<
+  AllowedModel,
+  { input: number; output: number }
+> = {
+  "gemini-3.5-flash-lite": { input: 0.1, output: 0.4 },
+  "gemini-3.1-flash-lite": { input: 0.1, output: 0.4 },
+  "gemini-3.8-flash": { input: 0.15, output: 0.6 },
+  "gemini-4-hydrogen": { input: 0.5, output: 2.0 },
+};
+
+export function calculateCost(
+  model: string,
+  promptTokens: number,
+  completionTokens: number,
+): number {
+  const pricing =
+    (
+      MODEL_PRICING as Record<
+        string,
+        { input: number; output: number } | undefined
+      >
+    )[model] ?? MODEL_PRICING["gemini-3.5-flash-lite"];
+  return (
+    (promptTokens * pricing.input + completionTokens * pricing.output) /
+    1_000_000
+  );
+}
+
 export const ChatRequestSchema = z.object({
   prompt: z.string().trim().min(1),
-  model: z.string().trim().min(1).default("gemini-3.5-flash-lite"),
+  model: z.enum(ALLOWED_MODELS).default("gemini-3.5-flash-lite"),
   temperature: z.number().min(0).max(2).default(0.7),
   jsonMode: z.boolean().default(false),
 });

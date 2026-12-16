@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
-import { ChatRequestSchema } from "@llm-gateway/shared";
+import { calculateCost, ChatRequestSchema } from "@llm-gateway/shared";
 import type { Request, Response } from "express";
 import { pool } from "../configs/db.js";
 import { redis } from "../configs/redis.js";
@@ -68,9 +68,9 @@ export const handleChat = async (req: Request, res: Response) => {
 
   const { prompt, model, temperature, jsonMode } = parsed.data;
   const hash = createHash("sha256")
-    .update(`${prompt.trim()}:${jsonMode}`)
+    .update(`${prompt.trim()}:${jsonMode}:${temperature}`)
     .digest("hex");
-  const cacheKey = `cache:${model}:${hash}`;
+  const cacheKey = `cache:${req.apiKey.id}:${model}:${hash}`;
 
   if (req.apiKey.cache_enabled) {
     try {
@@ -112,7 +112,7 @@ export const handleChat = async (req: Request, res: Response) => {
   let text = result.text ?? "";
   let promptTokens = result.usageMetadata?.promptTokenCount ?? 0;
   let completionTokens = result.usageMetadata?.candidatesTokenCount ?? 0;
-  let costUsd = (promptTokens * 0.1 + completionTokens * 0.4) / 1_000_000;
+  let costUsd = calculateCost(model, promptTokens, completionTokens);
 
   let retries = false;
   if (jsonMode && !tryParseJson(text).ok) {
@@ -125,7 +125,7 @@ export const handleChat = async (req: Request, res: Response) => {
     text = fix.text ?? "";
     promptTokens += fix.usageMetadata?.promptTokenCount ?? 0;
     completionTokens += fix.usageMetadata?.candidatesTokenCount ?? 0;
-    costUsd = (promptTokens * 0.1 + completionTokens * 0.4) / 1_000_000;
+    costUsd = calculateCost(model, promptTokens, completionTokens);
   }
 
   if (jsonMode && !tryParseJson(text).ok) {
@@ -137,9 +137,9 @@ export const handleChat = async (req: Request, res: Response) => {
       cacheStatus: "MISS",
       statusCode: 502,
       latencyMs,
-      promptTokens: 0,
-      completionTokens: 0,
-      costUsd: 0,
+      promptTokens,
+      completionTokens,
+      costUsd,
       retries: true,
     });
     return res

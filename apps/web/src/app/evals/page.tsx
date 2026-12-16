@@ -28,6 +28,7 @@ export default function EvalsPage() {
   const [currentRun, setCurrentRun] = useState<EvalRun | null>(null);
   const [history, setHistory] = useState<EvalRunListItem[]>([]);
   const [isRunning, setIsRunning] = useState(false);
+  const [loadingRunId, setLoadingRunId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,6 +42,21 @@ export default function EvalsPage() {
     setPromptV1(SAMPLE_DATASET.promptV1);
     setPromptV2(SAMPLE_DATASET.promptV2);
     setTestCasesText(SAMPLE_DATASET.testCases);
+  }
+
+  async function handleSelectRun(id: string) {
+    setError(null);
+    setLoadingRunId(id);
+    try {
+      const run = await apiFetch<EvalRun>(`/api/evals/${id}`);
+      setCurrentRun(run);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load evaluation",
+      );
+    } finally {
+      setLoadingRunId(null);
+    }
   }
 
   async function handleRun(e: React.FormEvent) {
@@ -289,8 +305,16 @@ export default function EvalsPage() {
               </thead>
               <tbody>
                 {history.map((run) => (
-                  <tr key={run.id}>
-                    <td className="font-medium">{run.name}</td>
+                  <tr
+                    key={run.id}
+                    onClick={() => handleSelectRun(run.id)}
+                    className="cursor-pointer transition-colors hover:bg-black/5"
+                    aria-busy={loadingRunId === run.id}
+                  >
+                    <td className="font-medium">
+                      {run.name}
+                      {loadingRunId === run.id ? " (loading…)" : ""}
+                    </td>
                     <td className="mono-val">{run.summary.avgScoreV1}/10</td>
                     <td className="mono-val">{run.summary.avgScoreV2}/10</td>
                     <td className="status-hit">

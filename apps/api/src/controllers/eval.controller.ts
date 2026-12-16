@@ -2,6 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import {
   EvalRequestSchema,
   JudgeScoreSchema,
+  UuidSchema,
   type JudgeScore,
 } from "@llm-gateway/shared";
 import type { Request, Response } from "express";
@@ -85,20 +86,28 @@ export const runEval = async (req: Request, res: Response) => {
 
   let totalV1 = 0;
   let totalV2 = 0;
+  let scoredV1Count = 0;
+  let scoredV2Count = 0;
   let completedCount = 0;
 
   for (const r of results) {
     if (!("outputA" in r)) continue;
-    totalV1 += r.gradeA.score;
-    totalV2 += r.gradeB.score;
     completedCount++;
+    if (r.gradeA.score > 0) {
+      totalV1 += r.gradeA.score;
+      scoredV1Count++;
+    }
+    if (r.gradeB.score > 0) {
+      totalV2 += r.gradeB.score;
+      scoredV2Count++;
+    }
   }
 
-  const avgScoreV1 = completedCount
-    ? Number((totalV1 / completedCount).toFixed(2))
+  const avgScoreV1 = scoredV1Count
+    ? Number((totalV1 / scoredV1Count).toFixed(2))
     : 0;
-  const avgScoreV2 = completedCount
-    ? Number((totalV2 / completedCount).toFixed(2))
+  const avgScoreV2 = scoredV2Count
+    ? Number((totalV2 / scoredV2Count).toFixed(2))
     : 0;
 
   let winner: "v1" | "v2" | "tie" = "tie";
@@ -109,10 +118,10 @@ export const runEval = async (req: Request, res: Response) => {
   const {rows} = await pool.query(`INSERT INTO eval_runs (name, prompt_v1, prompt_v2, test_cases, results, summary)
    VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`, [name, promptV1, promptV2, JSON.stringify(testCases), JSON.stringify(results), JSON.stringify(summary)])
 
-   if(!rows){
+   if (!rows[0]) {
     return res.status(500).json({
         success: false,
-        message: "Evalutaion failed"
+        message: "Evaluation failed"
     })
    }
   return res.status(201).json({
@@ -133,4 +142,30 @@ export const listEvals = async (req: Request, res: Response) => {
     });
   }
   res.status(200).json({ success: true, payload: rows });
+};
+
+export const getEvalById = async (req: Request, res: Response) => {
+  const id = UuidSchema.safeParse(req.params.id);
+  if (!id.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid eval ID",
+    });
+  }
+
+  const { rows } = await pool.query(
+    `SELECT id, name, prompt_v1, prompt_v2, test_cases, results, summary, created_at
+     FROM eval_runs
+     WHERE id = $1`,
+    [id.data],
+  );
+
+  if (!rows[0]) {
+    return res.status(404).json({
+      success: false,
+      message: "Eval not found",
+    });
+  }
+
+  return res.status(200).json({ success: true, payload: rows[0] });
 };

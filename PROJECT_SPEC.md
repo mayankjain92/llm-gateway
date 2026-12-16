@@ -14,9 +14,9 @@ The gateway handles:
 
 ## 2. Tech Stack & Monorepo Structure
 - **Monorepo:** `pnpm` workspaces
-- **Shared Package (`packages/shared`):** Shared TypeScript interfaces, Zod schemas (`ChatRequestSchema`, `EvalRunSchema`, `ApiResponse<T>`), and cost-calculation helpers.
-- **Backend (`apps/api`):** Node.js, Express.js, TypeScript (`strict: true`), Zod, PostgreSQL (`pg` or Prisma/Drizzle), Redis (`ioredis`), Google Gemini SDK.
-- **Frontend (`apps/web`):** Next.js (App Router), React, TypeScript, Tailwind CSS.
+- **Shared Package (`packages/shared`):** Shared TypeScript interfaces, Zod schemas (`ChatRequestSchema` with `ALLOWED_MODELS` allowlist, `EvalRequestSchema`, `JudgeScoreSchema`, `UuidSchema`, `ApiResponse<T>`), and `MODEL_PRICING` / `calculateCost()` helpers.
+- **Backend (`apps/api`):** Node.js, Express 5 (`trust proxy` enabled for Render, CORS exposing `X-Cache`, `X-Latency-Ms`, `X-RateLimit-Remaining`), TypeScript (`strict: true`), Zod, PostgreSQL (`pg`), Redis (`ioredis`), Google Gemini SDK (`@google/genai`), and `apps/api/.env.example` template.
+- **Frontend (`apps/web`):** Next.js 16 (App Router), React, TypeScript, Tailwind CSS (managed via root `pnpm` workspace).
 - **Local Infra:** `docker-compose.yml` running PostgreSQL 16 + Redis 7.
 
 ---
@@ -32,22 +32,23 @@ The gateway handles:
 ---
 
 ## 4. Redis Key Conventions
-- **Rate Limit:** `rl:<api_key_id>:<minute_bucket>` (fixed window with `INCR` + `EXPIRE 60`, or sorted-set sliding window).
-- **Prompt Cache:** `cache:<model>:<sha256(normalized_prompt + json_mode)>` with `TTL = 3600` seconds.
+- **Per-Key Rate Limit:** `rl:<api_key_id>:<minute_bucket>` (fixed window with `INCR` + `EXPIRE 60`).
+- **IP Rate Limit (`ipRateLimit`):** `rl:ip:<baseUrl>:<ip>:<window_bucket>` (fixed window on `POST /api/keys` at 10/hr and `POST /api/evals/run` at 5/hr; relies on `trust proxy`).
+- **Prompt Cache:** `cache:<api_key_id>:<model>:<sha256(trimmed_prompt:json_mode:temperature)>` with `TTL = 3600` seconds.
 
 ---
 
 ## 5. Backend API Endpoints (`apps/api`)
-- `POST /v1/chat` — Auth via `x-api-key` header. Runs rate limit -> cache check -> Gemini call (+ optional JSON Zod validation & 1 retry) -> async log to Postgres -> returns response with headers `X-Cache: HIT|MISS`, `X-Latency-Ms`, `X-RateLimit-Remaining`.
-- `GET /api/keys` | `POST /api/keys` | `PATCH /api/keys/:id` | `DELETE /api/keys/:id` — Manage API keys and settings.
+- `POST /v1/chat` — Auth via `x-api-key` header. Runs per-key rate limit -> cache check -> Gemini call (model validated against `ALLOWED_MODELS`) + optional JSON Zod validation & 1 retry (logs real token usage and cost even on `502`) -> async log to Postgres -> returns response with headers `X-Cache: HIT|MISS`, `X-Latency-Ms`, `X-RateLimit-Remaining`.
+- `GET /api/keys` | `POST /api/keys` (IP-rate-limited 10/hr) | `PATCH /api/keys/:id` | `DELETE /api/keys/:id` — Manage API keys and settings.
 - `GET /api/analytics/summary` — Total requests, cache hit %, avg latency (HIT vs MISS), total estimated cost saved.
 - `GET /api/analytics/logs?limit=50&offset=0` — Paginated request history.
-- `POST /api/evals/run` | `GET /api/evals` | `GET /api/evals/:id` — Run Prompt V1 vs V2 against test cases + LLM-as-a-Judge grading.
+- `POST /api/evals/run` (IP-rate-limited 5/hr) | `GET /api/evals` | `GET /api/evals/:id` (UUID-validated, `404` if missing) — Run Prompt V1 vs V2 against test cases + LLM-as-a-Judge grading (`avgScoreV1`/`avgScoreV2` exclude `score === 0` cases).
 
 ---
 
 ## 6. Next.js UI Screens (`apps/web`)
 1. **API Keys (`/keys`):** Create key (show raw key once on creation), edit rate limit, toggle caching, revoke key.
-2. **Live Playground (`/playground`):** Recruiter-facing demo box—send the same prompt twice and watch the live badge flip from `MISS (~1200ms)` to `HIT (<20ms)` and trigger a `429` if spammed.
+2. **Live Playground (`/playground`):** Recruiter-facing demo box—pick from the 4 allowed Gemini models, send the same prompt twice to watch `X-Cache` flip from `MISS` to `HIT`, inspect `X-Latency-Ms` and `X-RateLimit-Remaining`, trigger a `429` if spammed, and see a friendly cold-start wake-up message on non-JSON 502/503 responses.
 3. **Analytics Dashboard (`/`):** 4 KPI cards + cache-hit ratio + recent request log table.
-4. **Eval Studio (`/evals`):** Side-by-side Prompt V1 vs V2 editor, JSON test case input (with 1 preloaded sample preset), "Run Evaluation" button, and side-by-side scorecard table.
+4. **Eval Studio (`/evals`):** Side-by-side Prompt V1 vs V2 editor, JSON test case input (with 1 preloaded sample preset), "Run Evaluation" button, side-by-side scorecard table, and clickable history rows that load past runs via `GET /api/evals/:id`.

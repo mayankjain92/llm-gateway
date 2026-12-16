@@ -47,6 +47,7 @@ export interface ChatResult {
   reply: string;
   cacheStatus: string;
   latencyMs: string;
+  rateLimitRemaining: string | null;
 }
 
 export interface EvalSummary {
@@ -85,6 +86,19 @@ export interface EvalRunListItem {
   created_at: string;
 }
 
+async function parseApiResponse<T>(res: Response): Promise<T> {
+  if (!res.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("Gateway is waking up—please retry in a few seconds.");
+  }
+
+  const data = (await res.json()) as ApiResponse<T>;
+  if (!res.ok || !data.success) {
+    throw new Error(data.success ? `HTTP ${res.status}` : data.message);
+  }
+
+  return data.payload;
+}
+
 export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
@@ -94,12 +108,7 @@ export async function apiFetch<T>(
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
 
-  const data = (await res.json()) as ApiResponse<T>;
-  if (!res.ok || !data.success) {
-    throw new Error(data.success ? `HTTP ${res.status}` : data.message);
-  }
-
-  return data.payload;
+  return parseApiResponse<T>(res);
 }
 
 export async function sendChat(
@@ -115,14 +124,12 @@ export async function sendChat(
     body: JSON.stringify(body),
   });
 
-  const data = (await res.json()) as ApiResponse<string>;
-  if (!res.ok || !data.success) {
-    throw new Error(data.success ? `HTTP ${res.status}` : data.message);
-  }
+  const reply = await parseApiResponse<string>(res);
 
   return {
-    reply: data.payload,
+    reply,
     cacheStatus: res.headers.get("X-Cache") ?? "MISS",
     latencyMs: res.headers.get("X-Latency-Ms") ?? "0",
+    rateLimitRemaining: res.headers.get("X-RateLimit-Remaining"),
   };
 }

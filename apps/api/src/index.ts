@@ -10,7 +10,12 @@ import { analyticsRouter } from "./routes/analytics.routes.js";
 
 const app = express();
 
-app.use(cors({ exposedHeaders: ["X-Cache", "X-Latency-Ms"] }));
+app.set("trust proxy", 1);
+app.use(
+  cors({
+    exposedHeaders: ["X-Cache", "X-Latency-Ms", "X-RateLimit-Remaining"],
+  }),
+);
 app.use(express.json());
 
 await pool.query("SELECT 1");

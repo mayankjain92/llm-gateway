@@ -1,11 +1,14 @@
 "use client";
 
 import { sendChat, type ChatResult } from "@/lib/api";
+import type { ChatRequest } from "@llm-gateway/shared";
 import { useState } from "react";
 
 export default function PlaygroundPage() {
   const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState("gemini-3.5-flash-lite");
+  const [model, setModel] = useState<ChatRequest["model"]>(
+    "gemini-3.5-flash-lite",
+  );
   const [prompt, setPrompt] = useState("");
   const [jsonMode, setJsonMode] = useState(false);
   const [temperature, setTemperature] = useState(0.7);
@@ -65,7 +68,9 @@ export default function PlaygroundPage() {
               <select
                 id="pg-model"
                 value={model}
-                onChange={(e) => setModel(e.target.value)}
+                onChange={(e) =>
+                  setModel(e.target.value as ChatRequest["model"])
+                }
                 className="field-input"
               >
                 <option value="gemini-3.5-flash-lite">
@@ -152,6 +157,11 @@ export default function PlaygroundPage() {
                   X-Cache: {result.cacheStatus}
                 </span>
                 <span>X-Latency-Ms: {result.latencyMs} ms</span>
+                {result.rateLimitRemaining !== null && (
+                  <span>
+                    X-RateLimit-Remaining: {result.rateLimitRemaining}
+                  </span>
+                )}
               </div>
             )}
           </div>
