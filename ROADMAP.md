@@ -21,15 +21,15 @@
 - **TS Focus:** `async/await` error boundaries, `Promise` handling, typing external SDK responses safely.
 
 ## Day 4 — Structured JSON Enforcement & Retry Logic
-- [ ] Add optional `responseSchema` / JSON-mode support to `POST /v1/chat`.
-- [ ] Parse and validate model output safely (`JSON.parse` + Zod); if invalid, automatically retry once with the validation error fed back to Gemini.
-- [ ] Track `retried: true` in `request_logs`.
+- [x] Add optional `responseSchema` / JSON-mode support to `POST /v1/chat`.
+- [x] Parse and validate model output safely (`JSON.parse` + Zod); if invalid, automatically retry once with the validation error fed back to Gemini.
+- [x] Track `retried: true` in `request_logs`.
 - **TS Focus:** `unknown` narrowing, type predicates, `try/catch` typing (`err instanceof Error`).
 
 ## Day 5 — Eval Studio Backend (Prompt V1 vs V2 + LLM-as-a-Judge)
-- [ ] Build `POST /api/evals/run` taking `promptV1`, `promptV2`, and a JSON array of test inputs (cap at 10–15 cases).
-- [ ] Run test cases with controlled concurrency (e.g., batch size 3, not unbounded `Promise.all`) to avoid Gemini rate limits.
-- [ ] Grade outputs with a strict Judge prompt returning Zod-validated `{ score: 1..10, reason: string }` and store results in `eval_runs`.
+- [x] Build `POST /api/evals/run` taking `promptV1`, `promptV2`, and a JSON array of test inputs (cap at 10–15 cases).
+- [x] Run test cases with controlled concurrency (e.g., batch size 3, not unbounded `Promise.all`) to avoid Gemini rate limits.
+- [x] Grade outputs with a strict Judge prompt returning Zod-validated `{ score: 1..10, reason: string }` and store results in `eval_runs`.
 - **TS Focus:** Array transforms (`map`/`reduce`), `Promise.allSettled`, typed JSONB payloads.
 
 ## Day 6 — Next.js Dashboard (Keys, Playground & Analytics)

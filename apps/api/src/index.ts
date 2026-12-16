@@ -5,6 +5,7 @@ import apiKeyRouter from "./routes/apiKey.routes.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 import { pool } from "./configs/db.js";
 import chatRouter from "./routes/chat.routes.js";
+import { evalRouter } from "./routes/eval.routes.js";
 
 const app = express();
 
@@ -16,6 +17,7 @@ console.log("[postgres] connected");
 
 app.use(`/api/keys`, apiKeyRouter);
 app.use("/v1", chatRouter);
+app.use(`/api/evals`, evalRouter);
 
 app.use(errorHandler);
 

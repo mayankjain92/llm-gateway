@@ -25,6 +25,20 @@ export const ChatRequestSchema = z.object({
   jsonMode: z.boolean().default(false),
 });
 
+export const EvalRequestSchema = z.object({
+  name : z.string().trim().min(1),
+  promptV1: z.string().trim().min(1),
+  promptV2: z.string().trim().min(1),
+  testCases : z.array(z.string().trim().min(1)).min(1).max(15),
+})
+
+export const JudgeScoreSchema = z.object({
+  score: z.number().int().min(1).max(10),
+  reason: z.string().trim().min(1),
+})
+
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 export type CreateItem = z.infer<typeof CreateApiKeySchema>;
 export type UpdateItem = z.infer<typeof UpdateApiKeySchema>;
+export type EvalRequest = z.infer<typeof EvalRequestSchema>;
+export type JudgeScore = z.infer<typeof JudgeScoreSchema>;
