@@ -80,143 +80,231 @@ export default function EvalsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Eval Studio (V1 vs V2)</h1>
-        <button
-          type="button"
-          onClick={loadSample}
-          className="rounded border px-3 py-1.5 text-sm"
-        >
-          Load Sample Dataset
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1>Eval studio</h1>
+          <p className="mt-1 text-sm" style={{ color: "var(--color-muted)" }}>
+            Compare Prompt V1 against Prompt V2 across batched test cases using
+            a Zod-validated LLM judge.
+          </p>
+        </div>
+        <button type="button" onClick={loadSample} className="key-btn">
+          Load sample dataset
         </button>
       </div>
 
-      <form onSubmit={handleRun} className="space-y-4">
-        <input
-          type="text"
-          placeholder="Evaluation name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="w-full rounded border px-3 py-2 text-sm"
-          required
-        />
+      <form onSubmit={handleRun} className="cut-panel p-5 space-y-4">
+        <div>
+          <label htmlFor="eval-name" className="field-label">
+            Evaluation name
+          </label>
+          <input
+            id="eval-name"
+            type="text"
+            placeholder="Support Reply Conciseness"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="field-input"
+            required
+          />
+        </div>
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium">
-              Prompt V1 (use {"{{input}}"})
+            <label htmlFor="eval-v1" className="field-label">
+              Prompt V1 (use <span className="mono-val">{"{{input}}"}</span>)
             </label>
             <textarea
+              id="eval-v1"
               rows={4}
               value={promptV1}
               onChange={(e) => setPromptV1(e.target.value)}
-              className="w-full rounded border px-3 py-2 text-sm"
+              className="field-input"
               required
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">
-              Prompt V2 (use {"{{input}}"})
+            <label htmlFor="eval-v2" className="field-label">
+              Prompt V2 (use <span className="mono-val">{"{{input}}"}</span>)
             </label>
             <textarea
+              id="eval-v2"
               rows={4}
               value={promptV2}
               onChange={(e) => setPromptV2(e.target.value)}
-              className="w-full rounded border px-3 py-2 text-sm"
+              className="field-input"
               required
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium">
-            Test Cases (one per line, max 15)
+          <label htmlFor="eval-cases" className="field-label">
+            Test cases (one per line, max 15)
           </label>
           <textarea
+            id="eval-cases"
             rows={4}
             value={testCasesText}
             onChange={(e) => setTestCasesText(e.target.value)}
-            className="w-full rounded border px-3 py-2 text-sm"
+            className="field-input"
             required
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={isRunning}
-          className="rounded bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
-        >
-          {isRunning ? "Running Eval..." : "Run Evaluation"}
-        </button>
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={isRunning}
+            className="key-btn key-btn-primary"
+          >
+            {isRunning ? "Running evaluation…" : "Run evaluation"}
+          </button>
+        </div>
       </form>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="status-error">{error}</p>}
 
       {currentRun && (
-        <div className="space-y-4 rounded border p-4">
-          <div className="flex flex-wrap gap-6 text-sm font-semibold">
-            <span>V1 Avg: {currentRun.summary.avgScoreV1}/10</span>
-            <span>V2 Avg: {currentRun.summary.avgScoreV2}/10</span>
-            <span className="uppercase">
-              Winner: {currentRun.summary.winner}
-            </span>
+        <section className="space-y-4">
+          <div className="kpi-strip">
+            <div className="kpi-cell">
+              <p className="kpi-label">Prompt V1 average</p>
+              <p className="kpi-value">{currentRun.summary.avgScoreV1}/10</p>
+            </div>
+            <div className="kpi-cell">
+              <p className="kpi-label">Prompt V2 average</p>
+              <p className="kpi-value">{currentRun.summary.avgScoreV2}/10</p>
+            </div>
+            <div className="kpi-cell">
+              <p className="kpi-label">Winner</p>
+              <p className="kpi-value">
+                {currentRun.summary.winner === "tie"
+                  ? "Tie"
+                  : currentRun.summary.winner === "v1"
+                    ? "Prompt V1"
+                    : "Prompt V2"}
+              </p>
+            </div>
+            <div className="kpi-cell">
+              <p className="kpi-label">Completed cases</p>
+              <p className="kpi-value">
+                {currentRun.summary.completedCases}/
+                {currentRun.summary.totalCases}
+              </p>
+            </div>
           </div>
 
-          <div className="space-y-3">
-            {currentRun.results.map((item, idx) =>
-              "error" in item ? (
-                <div key={idx} className="rounded border border-red-300 p-3 text-sm">
-                  <p className="font-medium">{item.input}</p>
-                  <p className="text-red-600">{item.error}</p>
-                </div>
-              ) : (
-                <div key={idx} className="space-y-2 rounded border p-3 text-sm">
-                  <p className="font-medium">Input: {item.input}</p>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <div className="rounded bg-gray-50 p-2">
-                      <p className="font-semibold">
-                        V1 ({item.gradeA.score}/10)
-                      </p>
-                      <p className="mt-1">{item.outputA}</p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        Judge: {item.gradeA.reason}
-                      </p>
-                    </div>
-                    <div className="rounded bg-gray-50 p-2">
-                      <p className="font-semibold">
-                        V2 ({item.gradeB.score}/10)
-                      </p>
-                      <p className="mt-1">{item.outputB}</p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        Judge: {item.gradeB.reason}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ),
-            )}
+          <div className="cut-panel overflow-hidden">
+            <div className="ledger-wrap">
+              <table className="ledger-table">
+                <thead>
+                  <tr>
+                    <th>Test input</th>
+                    <th>Prompt V1 output</th>
+                    <th>Prompt V2 output</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentRun.results.map((item, idx) =>
+                    "error" in item ? (
+                      <tr key={idx}>
+                        <td className="font-medium">{item.input}</td>
+                        <td colSpan={2} className="status-error">
+                          {item.error}
+                        </td>
+                      </tr>
+                    ) : (
+                      <tr key={idx}>
+                        <td className="align-top font-medium max-w-xs">
+                          {item.input}
+                        </td>
+                        <td className="align-top space-y-1.5 max-w-md">
+                          <p className="mono-val status-hit">
+                            Score: {item.gradeA.score}/10
+                          </p>
+                          <p>{item.outputA}</p>
+                          <p
+                            className="text-xs"
+                            style={{ color: "var(--color-muted)" }}
+                          >
+                            Judge: {item.gradeA.reason}
+                          </p>
+                        </td>
+                        <td className="align-top space-y-1.5 max-w-md">
+                          <p className="mono-val status-hit">
+                            Score: {item.gradeB.score}/10
+                          </p>
+                          <p>{item.outputB}</p>
+                          <p
+                            className="text-xs"
+                            style={{ color: "var(--color-muted)" }}
+                          >
+                            Judge: {item.gradeB.reason}
+                          </p>
+                        </td>
+                      </tr>
+                    ),
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </section>
       )}
 
-      <div>
-        <h2 className="mb-2 text-lg font-semibold">Past Evaluations</h2>
-        <div className="space-y-2">
-          {history.map((run) => (
-            <div
-              key={run.id}
-              className="flex items-center justify-between rounded border p-3 text-sm"
-            >
-              <span className="font-medium">{run.name}</span>
-              <span>
-                V1: {run.summary.avgScoreV1} | V2: {run.summary.avgScoreV2} |
-                Winner: {run.summary.winner.toUpperCase()}
-              </span>
-            </div>
-          ))}
+      <section className="cut-panel overflow-hidden">
+        <div
+          className="flex items-center justify-between px-4 py-3"
+          style={{
+            borderBottom: "var(--rule-hair) solid var(--color-rule)",
+          }}
+        >
+          <h2>Past evaluations</h2>
+          <span className="mono-val" style={{ color: "var(--color-muted)" }}>
+            {history.length} runs
+          </span>
         </div>
-      </div>
+
+        {history.length === 0 ? (
+          <div className="p-6 text-center">
+            <p style={{ color: "var(--color-muted)" }}>
+              No evaluation runs yet. Load the sample dataset above to run your
+              first A/B test.
+            </p>
+          </div>
+        ) : (
+          <div className="ledger-wrap">
+            <table className="ledger-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>V1 avg</th>
+                  <th>V2 avg</th>
+                  <th>Winner</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((run) => (
+                  <tr key={run.id}>
+                    <td className="font-medium">{run.name}</td>
+                    <td className="mono-val">{run.summary.avgScoreV1}/10</td>
+                    <td className="mono-val">{run.summary.avgScoreV2}/10</td>
+                    <td className="status-hit">
+                      {run.summary.winner === "tie"
+                        ? "Tie"
+                        : run.summary.winner === "v1"
+                          ? "Prompt V1"
+                          : "Prompt V2"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
